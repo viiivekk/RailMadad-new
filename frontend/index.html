@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RailMadad AI — File Complaint</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --rail-blue: #1a2744;
+      --rail-orange: #f97316;
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 24px rgba(26,39,68,.08);
+      --radius: 16px;
+      --radius-sm: 8px;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --shadow: 0 4px 24px rgba(0,0,0,.4);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background .3s, color .3s;
+    }
+    /* ── Nav ── */
+    nav {
+      background: var(--rail-blue);
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .nav-brand span { color: var(--rail-orange); }
+    .nav-links { display: flex; gap: 1rem; align-items: center; }
+    .nav-links a {
+      color: rgba(255,255,255,.75);
+      text-decoration: none;
+      font-size: .9rem;
+      font-weight: 500;
+      padding: .3rem .8rem;
+      border-radius: var(--radius-sm);
+      transition: color .2s, background .2s;
+    }
+    .nav-links a:hover { color: #fff; background: rgba(255,255,255,.1); }
+    #theme-toggle {
+      background: none; border: none; cursor: pointer;
+      color: rgba(255,255,255,.75); font-size: 1.2rem; padding: .3rem;
+    }
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, var(--rail-blue) 0%, #2d3f6b 100%);
+      padding: 3rem 2rem;
+      text-align: center;
+    }
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 800;
+      color: #fff;
+    }
+    .hero h1 span { color: var(--rail-orange); }
+    .hero p { color: rgba(255,255,255,.7); margin-top: .5rem; }
+    /* ── Layout ── */
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+    /* ── Cards ── */
+    .card {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border);
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--rail-orange);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 1.25rem;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    /* ── Form ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media(max-width:600px){ .form-grid { grid-template-columns: 1fr; } }
+    .form-group { display: flex; flex-direction: column; gap: .35rem; }
+    .form-group.full { grid-column: 1/-1; }
+    label { font-size: .8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+    input, select, textarea {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: .65rem .9rem;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      transition: border-color .2s;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--rail-orange);
+    }
+    textarea { resize: vertical; min-height: 100px; }
+    /* ── Media upload ── */
+    .media-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media(max-width:600px){ .media-grid { grid-template-columns: 1fr; } }
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--rail-orange);
+      background: rgba(249,115,22,.04);
+    }
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-icon { font-size: 2rem; margin-bottom: .4rem; }
+    .upload-label { font-size: .85rem; font-weight: 600; color: var(--text); }
+    .upload-hint { font-size: .75rem; color: var(--text-muted); margin-top: .2rem; }
+    .upload-preview {
+      margin-top: .75rem;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: .4rem;
+    }
+    .upload-preview.active { display: flex; }
+    .upload-preview img {
+      max-width: 100%; max-height: 120px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+    }
+    .upload-filename { font-size: .8rem; color: var(--text-muted); word-break: break-all; }
+    .remove-media {
+      background: none; border: none; cursor: pointer;
+      color: #ef4444; font-size: .8rem; font-weight: 600;
+      display: flex; align-items: center; gap: .2rem;
+    }
+    .remove-media:hover { text-decoration: underline; }
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .7rem 1.5rem;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: .95rem;
+      cursor: pointer;
+      border: none;
+      transition: transform .15s, box-shadow .15s, opacity .2s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary {
+      background: var(--rail-orange);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(249,115,22,.3);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 20px rgba(249,115,22,.45); }
+    .btn-outline {
+      background: transparent;
+      color: var(--rail-orange);
+      border: 1.5px solid var(--rail-orange);
+    }
+    .btn-full { width: 100%; justify-content: center; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    /* ── Tracker ── */
+    #tracker-section { margin-bottom: 1.5rem; }
+    .tracker-row { display: flex; gap: .75rem; }
+    .tracker-row input { flex: 1; }
+    #tracker-result { margin-top: 1rem; display: none; }
+    .result-card {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .result-badge {
+      display: inline-block;
+      padding: .2rem .7rem;
+      border-radius: 20px;
+      font-size: .78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: .75rem;
+    }
+    .badge-pending { background: #fef3c7; color: #d97706; }
+    .badge-resolved { background: #d1fae5; color: #059669; }
+    .badge-high { background: #fee2e2; color: #dc2626; }
+    [data-theme="dark"] .badge-pending { background: rgba(217,119,6,.2); color: #fbbf24; }
+    [data-theme="dark"] .badge-resolved { background: rgba(5,150,105,.2); color: #34d399; }
+    [data-theme="dark"] .badge-high { background: rgba(220,38,38,.2); color: #f87171; }
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .75rem; }
+    @media(max-width:500px){ .result-grid { grid-template-columns: 1fr; } }
+    .result-item label { font-size: .75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .result-item p { font-size: .95rem; font-weight: 500; margin-top: .1rem; }
+    /* ── Media preview in result ── */
+    .result-media { margin-top: 1rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+    .result-media-item { display: flex; flex-direction: column; gap: .3rem; }
+    .result-media-item label { font-size: .75rem; color: var(--text-muted); font-weight: 600; }
+    .result-media-item img, .result-media-item video {
+      max-width: 240px; max-height: 150px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--rail-blue); color: #fff;
+      padding: .85rem 1.5rem;
+      border-radius: var(--radius-sm);
+      font-size: .9rem; font-weight: 500;
+      box-shadow: 0 8px 30px rgba(0,0,0,.2);
+      transform: translateY(120%);
+      transition: transform .3s;
+      z-index: 9999;
+      max-width: 320px;
+    }
+    #toast.show { transform: translateY(0); }
+    #toast.success { border-left: 4px solid #22c55e; }
+    #toast.error { border-left: 4px solid #ef4444; }
+    /* ── Loading spinner ── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* ── Success CRN box ── */
+    .crn-box {
+      background: rgba(249,115,22,.08);
+      border: 1.5px solid var(--rail-orange);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      margin-top: 1rem;
+      display: none;
+    }
+    .crn-box p { font-size: .85rem; color: var(--text-muted); }
+    .crn-box strong { font-size: 1.3rem; font-family: 'Syne', sans-serif; color: var(--rail-orange); }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">🚂 Rail<span>Madad</span> AI</div>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/track">Track</a>
+    <a href="/staff">Staff</a>
+    <a href="/admin">Admin</a>
+    <button id="theme-toggle" aria-label="Toggle theme">🌙</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>File a <span>Complaint</span></h1>
+  <p>AI-powered triage • Real-time tracking • Media evidence support</p>
+</div>
+
+<div class="container">
+
+  <!-- TRACKER -->
+  <div id="tracker-section" class="card">
+    <div class="card-title">🔍 Track Existing Complaint</div>
+    <div class="tracker-row">
+      <input id="track-crn" type="text" placeholder="Enter CRN e.g. CRN20240615..." />
+      <button class="btn btn-outline" onclick="trackComplaint()">Track</button>
+    </div>
+    <div id="tracker-result"></div>
+  </div>
+
+  <!-- COMPLAINT FORM -->
+  <div class="card">
+    <div class="card-title">📋 Passenger Details</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>PNR Number *</label>
+        <input id="pnr" type="text" placeholder="e.g. 4512367890" />
+      </div>
+      <div class="form-group">
+        <label>Train Number</label>
+        <input id="train_number" type="text" placeholder="e.g. 12045" />
+      </div>
+      <div class="form-group">
+        <label>Your Name</label>
+        <input id="passenger_name" type="text" placeholder="Full name" />
+      </div>
+      <div class="form-group">
+        <label>Contact</label>
+        <input id="contact" type="text" placeholder="Phone or email" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🚨 Complaint Details</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Category *</label>
+        <select id="category">
+          <option value="">Select category</option>
+          <option>Cleanliness</option>
+          <option>Food Quality</option>
+          <option>Staff Behaviour</option>
+          <option>Coach Maintenance</option>
+          <option>Security</option>
+          <option>Punctuality</option>
+          <option>Bedroll/Linen</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Sub-category</label>
+        <input id="subcategory" type="text" placeholder="Optional detail" />
+      </div>
+      <div class="form-group full">
+        <label>Description *</label>
+        <textarea id="description" placeholder="Describe your complaint in detail..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEDIA UPLOAD -->
+  <div class="card">
+    <div class="card-title">📎 Attach Evidence (optional)</div>
+    <div class="media-grid">
+
+      <!-- Photo Upload -->
+      <div>
+        <div class="upload-zone" id="photo-zone">
+          <input type="file" id="image-input" accept="image/png,image/jpeg,image/gif,image/webp"
+                 onchange="handleImageSelect(this)" />
+          <div class="upload-icon">📷</div>
+          <div class="upload-label">Upload Photo</div>
+          <div class="upload-hint">PNG, JPG, GIF, WEBP — max 8 MB</div>
+          <div class="upload-hint">Drag & drop or click to browse</div>
+        </div>
+        <div class="upload-preview" id="image-preview">
+          <img id="image-thumb" src="" alt="preview" />
+          <div class="upload-filename" id="image-name"></div>
+          <button class="remove-media" onclick="removeImage()">✕ Remove</button>
+        </div>
+      </div>
+
+      <!-- Video Upload -->
+      <div>
+        <div class="upload-zone" id="video-zone">
+          <input type="file" id="video-input" accept="video/mp4,video/quicktime,video/webm,video/avi,video/x-matroska"
+                 onchange="handleVideoSelect(this)" />
+          <div class="upload-icon">🎥</div>
+          <div class="upload-label">Upload Video</div>
+          <div class="upload-hint">MP4, MOV, WEBM, AVI, MKV — max 50 MB</div>
+          <div class="upload-hint">Drag & drop or click to browse</div>
+        </div>
+        <div class="upload-preview" id="video-preview">
+          <div class="upload-filename" id="video-name"></div>
+          <button class="remove-media" onclick="removeVideo()">✕ Remove</button>
+        </div>
+      </div>
+
+    </div>
+    <div id="media-error" style="color:#ef4444;font-size:.85rem;margin-top:.75rem;display:none;"></div>
+  </div>
+
+  <!-- SUBMIT -->
+  <div class="card">
+    <button class="btn btn-primary btn-full" id="submit-btn" onclick="submitComplaint()">
+      Submit Complaint
+    </button>
+    <div class="crn-box" id="crn-box">
+      <p>Your Complaint Reference Number</p>
+      <strong id="crn-display"></strong>
+      <p style="margin-top:.4rem;font-size:.8rem;">Save this to track your complaint.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ── Theme ──────────────────────────────────────────────────────────────────
+const themeBtn = document.getElementById('theme-toggle');
+const html = document.documentElement;
+const saved = localStorage.getItem('rm-theme') || 'light';
+html.setAttribute('data-theme', saved);
+themeBtn.textContent = saved === 'dark' ? '☀️' : '🌙';
+themeBtn.addEventListener('click', () => {
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('rm-theme', next);
+  themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+});
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  setTimeout(() => { t.className = ''; }, 3500);
+}
+
+// ── Drag & drop ───────────────────────────────────────────────────────────
+['photo-zone', 'video-zone'].forEach(id => {
+  const zone = document.getElementById(id);
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    if (id === 'photo-zone') setImageFile(file);
+    else setVideoFile(file);
+  });
+});
+
+// ── Image handling ────────────────────────────────────────────────────────
+let selectedImage = null;
+const ALLOWED_IMG = ['image/png','image/jpeg','image/gif','image/webp'];
+const MAX_IMG = 8 * 1024 * 1024;
+
+function handleImageSelect(input) {
+  if (input.files[0]) setImageFile(input.files[0]);
+}
+
+function setImageFile(file) {
+  if (!ALLOWED_IMG.includes(file.type)) {
+    showMediaError('Invalid image type. Allowed: PNG, JPG, GIF, WEBP.'); return;
+  }
+  if (file.size > MAX_IMG) {
+    showMediaError('Image exceeds 8 MB limit.'); return;
+  }
+  clearMediaError();
+  selectedImage = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('image-thumb').src = e.target.result;
+    document.getElementById('image-name').textContent = file.name;
+    document.getElementById('image-preview').classList.add('active');
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  selectedImage = null;
+  document.getElementById('image-input').value = '';
+  document.getElementById('image-preview').classList.remove('active');
+  document.getElementById('image-thumb').src = '';
+}
+
+// ── Video handling ────────────────────────────────────────────────────────
+let selectedVideo = null;
+const ALLOWED_VID = ['video/mp4','video/quicktime','video/webm','video/avi','video/x-matroska'];
+const MAX_VID = 50 * 1024 * 1024;
+
+function handleVideoSelect(input) {
+  if (input.files[0]) setVideoFile(input.files[0]);
+}
+
+function setVideoFile(file) {
+  // Browser MIME types for video vary; check extension as fallback
+  const ext = file.name.split('.').pop().toLowerCase();
+  const validExts = ['mp4','mov','webm','avi','mkv'];
+  if (!ALLOWED_VID.includes(file.type) && !validExts.includes(ext)) {
+    showMediaError('Invalid video type. Allowed: MP4, MOV, WEBM, AVI, MKV.'); return;
+  }
+  if (file.size > MAX_VID) {
+    showMediaError('Video exceeds 50 MB limit.'); return;
+  }
+  clearMediaError();
+  selectedVideo = file;
+  document.getElementById('video-name').textContent = file.name;
+  document.getElementById('video-preview').classList.add('active');
+}
+
+function removeVideo() {
+  selectedVideo = null;
+  document.getElementById('video-input').value = '';
+  document.getElementById('video-preview').classList.remove('active');
+}
+
+function showMediaError(msg) {
+  const el = document.getElementById('media-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function clearMediaError() {
+  const el = document.getElementById('media-error');
+  el.textContent = '';
+  el.style.display = 'none';
+}
+
+// ── Submit ────────────────────────────────────────────────────────────────
+async function submitComplaint() {
+  const pnr = document.getElementById('pnr').value.trim();
+  const category = document.getElementById('category').value;
+  const description = document.getElementById('description').value.trim();
+
+  if (!pnr || !category || !description) {
+    toast('Please fill PNR, Category, and Description.', 'error'); return;
+  }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Submitting…';
+
+  try {
+    const fd = new FormData();
+    fd.append('pnr', pnr);
+    fd.append('category', category);
+    fd.append('description', description);
+    fd.append('train_number', document.getElementById('train_number').value.trim());
+    fd.append('passenger_name', document.getElementById('passenger_name').value.trim());
+    fd.append('contact', document.getElementById('contact').value.trim());
+    fd.append('subcategory', document.getElementById('subcategory').value.trim());
+    if (selectedImage) fd.append('image', selectedImage);
+    if (selectedVideo) fd.append('video', selectedVideo);
+
+    const res = await fetch('/api/complaint', { method: 'POST', body: fd });
+    const data = await res.json();
+
+    if (res.ok) {
+      toast(`✅ Complaint filed! CRN: ${data.crn}`, 'success');
+      document.getElementById('crn-display').textContent = data.crn;
+      document.getElementById('crn-box').style.display = 'block';
+      resetForm();
+    } else {
+      toast(data.error || 'Submission failed.', 'error');
+    }
+  } catch (e) {
+    toast('Network error. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Submit Complaint';
+  }
+}
+
+function resetForm() {
+  ['pnr','train_number','passenger_name','contact','subcategory','description'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('category').value = '';
+  removeImage();
+  removeVideo();
+  clearMediaError();
+}
+
+// ── Tracker ───────────────────────────────────────────────────────────────
+async function trackComplaint() {
+  const crn = document.getElementById('track-crn').value.trim();
+  if (!crn) { toast('Enter a CRN to track.', 'error'); return; }
+
+  const container = document.getElementById('tracker-result');
+  container.style.display = 'block';
+  container.innerHTML = '<p style="color:var(--text-muted)">Looking up…</p>';
+
+  try {
+    const res = await fetch(`/api/complaint/${crn}`);
+    const d = await res.json();
+    if (!res.ok) {
+      container.innerHTML = `<p style="color:#ef4444">${d.error || 'Not found.'}</p>`; return;
+    }
+
+    const statusClass = d.status === 'resolved' ? 'badge-resolved' :
+                        d.priority === 'high'    ? 'badge-high' : 'badge-pending';
+
+    let mediaHTML = '';
+    if (d.image_url || d.video_url) {
+      mediaHTML = '<div class="result-media">';
+      if (d.image_url) {
+        mediaHTML += `<div class="result-media-item">
+          <label>📷 Photo Evidence</label>
+          <a href="${d.image_url}" target="_blank">
+            <img src="${d.image_url}" alt="complaint image" />
+          </a>
+        </div>`;
+      }
+      if (d.video_url) {
+        mediaHTML += `<div class="result-media-item">
+          <label>🎥 Video Evidence</label>
+          <video src="${d.video_url}" controls></video>
+        </div>`;
+      }
+      mediaHTML += '</div>';
+    }
+
+    container.innerHTML = `
+      <div class="result-card">
+        <span class="result-badge ${statusClass}">${d.status}</span>
+        <div class="result-grid">
+          <div class="result-item"><label>CRN</label><p>${d.crn}</p></div>
+          <div class="result-item"><label>Priority</label><p>${d.priority}</p></div>
+          <div class="result-item"><label>Category</label><p>${d.category}</p></div>
+          <div class="result-item"><label>Assigned To</label><p>${d.assigned_to || '—'}</p></div>
+          <div class="result-item full"><label>Description</label><p>${d.description}</p></div>
+          ${d.resolution_notes ? `<div class="result-item full"><label>Resolution</label><p>${d.resolution_notes}</p></div>` : ''}
+        </div>
+        ${mediaHTML}
+      </div>`;
+  } catch (e) {
+    container.innerHTML = '<p style="color:#ef4444">Error fetching complaint.</p>';
+  }
+}
+</script>
+</body>
+</html>

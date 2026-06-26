@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RailMadad AI — Track Complaint</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --rail-blue: #1a2744;
+      --rail-orange: #f97316;
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 24px rgba(26,39,68,.08);
+      --radius: 16px;
+      --radius-sm: 8px;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a; --panel: #1e293b; --text: #f1f5f9;
+      --text-muted: #94a3b8; --border: #334155;
+      --shadow: 0 4px 24px rgba(0,0,0,.4);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    nav {
+      background: var(--rail-blue); padding: 0 2rem; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand { font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 800; color: #fff; }
+    .nav-brand span { color: var(--rail-orange); }
+    .nav-links { display: flex; gap: 1rem; align-items: center; }
+    .nav-links a { color: rgba(255,255,255,.75); text-decoration: none; font-size: .9rem; font-weight: 500; padding: .3rem .8rem; border-radius: var(--radius-sm); transition: color .2s, background .2s; }
+    .nav-links a:hover { color: #fff; background: rgba(255,255,255,.1); }
+    #theme-toggle { background: none; border: none; cursor: pointer; color: rgba(255,255,255,.75); font-size: 1.2rem; padding: .3rem; }
+    .hero { background: linear-gradient(135deg, var(--rail-blue) 0%, #2d3f6b 100%); padding: 3rem 2rem; text-align: center; }
+    .hero h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 800; color: #fff; }
+    .hero h1 span { color: var(--rail-orange); }
+    .hero p { color: rgba(255,255,255,.7); margin-top: .5rem; }
+    .container { max-width: 720px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .card { background: var(--panel); border-radius: var(--radius); padding: 1.75rem; box-shadow: var(--shadow); margin-bottom: 1.5rem; border: 1px solid var(--border); }
+    .card-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--rail-orange); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1.25rem; }
+    .track-row { display: flex; gap: .75rem; }
+    .track-row input { flex: 1; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: .65rem .9rem; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: .95rem; }
+    .track-row input:focus { outline: none; border-color: var(--rail-orange); }
+    .btn { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem 1.5rem; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: .95rem; cursor: pointer; border: none; transition: transform .15s; }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--rail-orange); color: #fff; box-shadow: 0 4px 16px rgba(249,115,22,.3); }
+    .btn-outline { background: transparent; color: var(--rail-orange); border: 1.5px solid var(--rail-orange); }
+    #result-area { display: none; }
+    .status-timeline { display: flex; gap: 0; margin: 1.25rem 0; }
+    .step { flex: 1; text-align: center; position: relative; }
+    .step::before { content: ''; position: absolute; top: 12px; left: 0; right: 0; height: 2px; background: var(--border); z-index: 0; }
+    .step:first-child::before { left: 50%; }
+    .step:last-child::before { right: 50%; }
+    .step-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--border); border: 2px solid var(--border); margin: 0 auto 6px; position: relative; z-index: 1; }
+    .step.active .step-dot { background: var(--rail-orange); border-color: var(--rail-orange); }
+    .step.done .step-dot { background: #22c55e; border-color: #22c55e; }
+    .step-label { font-size: .72rem; color: var(--text-muted); font-weight: 500; }
+    .step.active .step-label, .step.done .step-label { color: var(--text); font-weight: 600; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    @media(max-width:500px) { .detail-grid { grid-template-columns: 1fr; } }
+    .detail-item label { font-size: .75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .detail-item p { margin-top: .1rem; font-size: .95rem; }
+    .priority-badge { display: inline-block; padding: .15rem .6rem; border-radius: 20px; font-size: .75rem; font-weight: 700; text-transform: uppercase; }
+    .priority-high { background: #fee2e2; color: #dc2626; }
+    .priority-medium { background: #fef3c7; color: #d97706; }
+    .priority-low { background: #d1fae5; color: #059669; }
+    [data-theme="dark"] .priority-high { background: rgba(220,38,38,.2); color: #f87171; }
+    [data-theme="dark"] .priority-medium { background: rgba(217,119,6,.2); color: #fbbf24; }
+    [data-theme="dark"] .priority-low { background: rgba(5,150,105,.2); color: #34d399; }
+    /* Media previews */
+    .media-section { margin-top: 1.25rem; }
+    .media-section h4 { font-size: .85rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: .75rem; }
+    .media-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .media-block { display: flex; flex-direction: column; gap: .3rem; }
+    .media-block label { font-size: .75rem; color: var(--text-muted); font-weight: 600; }
+    .media-block img, .media-block video { max-width: 260px; max-height: 160px; border-radius: var(--radius-sm); object-fit: cover; border: 1px solid var(--border); }
+    .error-msg { color: #ef4444; font-size: .9rem; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">🚂 Rail<span>Madad</span> AI</div>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/track">Track</a>
+    <a href="/staff">Staff</a>
+    <a href="/admin">Admin</a>
+    <button id="theme-toggle">🌙</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Track Your <span>Complaint</span></h1>
+  <p>Enter your CRN to view real-time status and media evidence</p>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="card-title">🔍 Complaint Reference Number</div>
+    <div class="track-row">
+      <input id="crn-input" type="text" placeholder="e.g. CRN20240615ABC12345" />
+      <button class="btn btn-primary" onclick="track()">Track</button>
+    </div>
+  </div>
+
+  <div id="result-area">
+    <div class="card" id="timeline-card">
+      <div class="card-title">📊 Complaint Status</div>
+      <div class="status-timeline" id="timeline"></div>
+    </div>
+
+    <div class="card" id="detail-card">
+      <div class="card-title">📋 Complaint Details</div>
+      <div class="detail-grid" id="detail-grid"></div>
+      <div class="media-section" id="media-section" style="display:none">
+        <h4>📎 Attached Evidence</h4>
+        <div class="media-row" id="media-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="error-area"></div>
+</div>
+
+<script>
+const themeBtn = document.getElementById('theme-toggle');
+const html = document.documentElement;
+const saved = localStorage.getItem('rm-theme') || 'light';
+html.setAttribute('data-theme', saved);
+themeBtn.textContent = saved === 'dark' ? '☀️' : '🌙';
+themeBtn.addEventListener('click', () => {
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('rm-theme', next);
+  themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+});
+
+const STEPS = ['pending','in_progress','resolved'];
+const STEP_LABELS = ['Pending','In Progress','Resolved'];
+
+async function track() {
+  const crn = document.getElementById('crn-input').value.trim();
+  const errArea = document.getElementById('error-area');
+  errArea.innerHTML = '';
+  if (!crn) { errArea.innerHTML = '<p class="error-msg">Please enter a CRN.</p>'; return; }
+
+  try {
+    const res = await fetch(`/api/complaint/${crn}`);
+    const d = await res.json();
+    if (!res.ok) {
+      errArea.innerHTML = `<p class="error-msg">${d.error || 'Not found.'}</p>`;
+      document.getElementById('result-area').style.display = 'none';
+      return;
+    }
+    renderResult(d);
+  } catch(e) {
+    errArea.innerHTML = '<p class="error-msg">Error fetching complaint.</p>';
+  }
+}
+
+function renderResult(d) {
+  document.getElementById('result-area').style.display = 'block';
+
+  // Timeline
+  const tl = document.getElementById('timeline');
+  const curIdx = STEPS.indexOf(d.status);
+  tl.innerHTML = STEPS.map((s, i) => {
+    const cls = i < curIdx ? 'done' : i === curIdx ? 'active' : '';
+    return `<div class="step ${cls}"><div class="step-dot"></div><div class="step-label">${STEP_LABELS[i]}</div></div>`;
+  }).join('');
+
+  // Details
+  const priorityCls = `priority-${d.priority}`;
+  document.getElementById('detail-grid').innerHTML = `
+    <div class="detail-item"><label>CRN</label><p>${d.crn}</p></div>
+    <div class="detail-item"><label>PNR</label><p>${d.pnr}</p></div>
+    <div class="detail-item"><label>Category</label><p>${d.category}</p></div>
+    <div class="detail-item"><label>Priority</label><p><span class="priority-badge ${priorityCls}">${d.priority}</span></p></div>
+    <div class="detail-item"><label>Train</label><p>${d.train_number || '—'}</p></div>
+    <div class="detail-item"><label>Assigned To</label><p>${d.assigned_to || '—'}</p></div>
+    <div class="detail-item" style="grid-column:1/-1"><label>Description</label><p>${d.description}</p></div>
+    ${d.resolution_notes ? `<div class="detail-item" style="grid-column:1/-1"><label>Resolution Notes</label><p>${d.resolution_notes}</p></div>` : ''}
+    <div class="detail-item"><label>Filed On</label><p>${new Date(d.created_at).toLocaleString()}</p></div>
+  `;
+
+  // Media
+  const ms = document.getElementById('media-section');
+  const mr = document.getElementById('media-row');
+  mr.innerHTML = '';
+  if (d.image_url || d.video_url) {
+    ms.style.display = 'block';
+    if (d.image_url) {
+      mr.innerHTML += `<div class="media-block">
+        <label>📷 Photo</label>
+        <a href="${d.image_url}" target="_blank"><img src="${d.image_url}" alt="photo evidence" /></a>
+      </div>`;
+    }
+    if (d.video_url) {
+      mr.innerHTML += `<div class="media-block">
+        <label>🎥 Video</label>
+        <video src="${d.video_url}" controls></video>
+      </div>`;
+    }
+  } else {
+    ms.style.display = 'none';
+  }
+}
+
+// Auto-track from URL param
+const urlCrn = new URLSearchParams(location.search).get('crn');
+if (urlCrn) {
+  document.getElementById('crn-input').value = urlCrn;
+  track();
+}
+</script>
+</body>
+</html>

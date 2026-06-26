@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RailMadad AI — Complaint Heatmap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --rail-blue: #1a2744;
+      --rail-orange: #f97316;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --shadow: 0 4px 24px rgba(0,0,0,.4);
+      --radius: 16px;
+      --radius-sm: 8px;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9; --panel: #ffffff; --text: #1e293b;
+      --text-muted: #64748b; --border: #e2e8f0;
+      --shadow: 0 4px 24px rgba(26,39,68,.08);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Nav */
+    nav { background: var(--rail-blue); padding: 0 2rem; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .nav-brand { font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 800; color: #fff; }
+    .nav-brand span { color: var(--rail-orange); }
+    .nav-links { display: flex; gap: 1rem; align-items: center; }
+    .nav-links a { color: rgba(255,255,255,.75); text-decoration: none; font-size: .9rem; font-weight: 500; padding: .3rem .8rem; border-radius: var(--radius-sm); transition: color .2s, background .2s; }
+    .nav-links a:hover { color: #fff; background: rgba(255,255,255,.1); }
+    #theme-toggle { background: none; border: none; cursor: pointer; color: rgba(255,255,255,.75); font-size: 1.2rem; padding: .3rem; }
+
+    /* Login overlay */
+    #login-overlay { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 200; }
+    .login-card { background: var(--panel); border-radius: var(--radius); padding: 2.5rem; width: 100%; max-width: 380px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .login-card h2 { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; margin-bottom: .4rem; }
+    .login-card p { color: var(--text-muted); font-size: .85rem; margin-bottom: 1.5rem; }
+    .form-group { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1rem; }
+    .form-group label { font-size: .78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .form-group input { background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: .65rem .9rem; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: .95rem; }
+    .form-group input:focus { outline: none; border-color: var(--rail-orange); }
+    .btn { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem 1.5rem; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: .95rem; cursor: pointer; border: none; transition: transform .15s; }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--rail-orange); color: #fff; box-shadow: 0 4px 16px rgba(249,115,22,.3); width: 100%; justify-content: center; }
+    .btn-sm { padding: .35rem .85rem; font-size: .82rem; }
+    .btn-ghost { background: rgba(249,115,22,.1); color: var(--rail-orange); border: 1px solid rgba(249,115,22,.3); }
+    .btn-back { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.15); }
+    #login-error { color: #ef4444; font-size: .85rem; margin-top: .5rem; display: none; }
+
+    /* Main */
+    #main-content { display: none; }
+
+    /* Page header */
+    .page-header { background: linear-gradient(135deg, var(--rail-blue) 0%, #2d3f6b 100%); padding: 2rem; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    .page-header h1 { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: #fff; }
+    .page-header p { color: rgba(255,255,255,.7); font-size: .85rem; margin-top: .25rem; }
+    .header-actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+
+    /* KPI row */
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .kpi-card { background: var(--panel); border-radius: var(--radius); padding: 1.25rem; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .kpi-label { font-size: .72rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .35rem; }
+    .kpi-value { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--rail-orange); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-sub { font-size: .75rem; color: var(--text-muted); margin-top: .2rem; }
+
+    /* Controls */
+    .controls { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.5rem; }
+    .controls-label { font-size: .82rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .day-btn { background: var(--panel); border: 1.5px solid var(--border); color: var(--text); border-radius: 30px; padding: .35rem 1rem; font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .2s; font-family: 'DM Sans', sans-serif; }
+    .day-btn.active, .day-btn:hover { background: var(--rail-orange); border-color: var(--rail-orange); color: #fff; }
+
+    /* Heatmap card */
+    .heatmap-card { background: var(--panel); border-radius: var(--radius); padding: 1.5rem; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 1.5rem; }
+    .heatmap-title { font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 700; color: var(--rail-orange); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1.25rem; }
+    .heatmap-scroll { overflow-x: auto; padding-bottom: .5rem; }
+    .heatmap-table { border-collapse: separate; border-spacing: 3px; min-width: 500px; }
+    .heatmap-table th {
+      font-size: .7rem; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .04em; padding: .4rem .5rem;
+      text-align: center; white-space: nowrap;
+    }
+    .heatmap-table th.train-col { text-align: left; min-width: 110px; }
+    .train-label { font-size: .78rem; font-weight: 700; color: var(--text); white-space: nowrap; display: flex; align-items: center; gap: .3rem; }
+    .heatmap-cell {
+      width: 60px; height: 42px; border-radius: 6px;
+      text-align: center; vertical-align: middle;
+      font-size: .82rem; font-weight: 700;
+      cursor: default; transition: transform .1s, box-shadow .1s;
+      position: relative;
+    }
+    .heatmap-cell:hover { transform: scale(1.08); box-shadow: 0 4px 16px rgba(249,115,22,.3); z-index: 10; }
+    .heatmap-cell.zero { color: var(--text-muted); }
+    .heatmap-cell:not(.zero) { color: #fff; }
+
+    /* Tooltip */
+    .tooltip-box {
+      position: fixed; background: #0f172a; border: 1px solid var(--rail-orange);
+      border-radius: var(--radius-sm); padding: .5rem .8rem;
+      font-size: .78rem; color: #fff; pointer-events: none;
+      z-index: 999; display: none; max-width: 240px; line-height: 1.4;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    }
+    .tooltip-box strong { color: var(--rail-orange); }
+
+    /* Legend */
+    .legend { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; flex-wrap: wrap; }
+    .legend-label { font-size: .78rem; color: var(--text-muted); font-weight: 600; }
+    .legend-bar {
+      height: 12px; width: 180px; border-radius: 6px;
+      background: linear-gradient(to right, rgba(249,115,22,.05), rgba(249,115,22,1));
+      border: 1px solid var(--border);
+    }
+
+    /* Empty/loading */
+    .state-box { text-align: center; padding: 3rem; color: var(--text-muted); }
+    .state-box .icon { font-size: 3rem; margin-bottom: .5rem; }
+    .spinner-wrap { display: flex; justify-content: center; padding: 3rem; }
+    .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--rail-orange); border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--rail-blue); color: #fff; padding: .85rem 1.5rem; border-radius: var(--radius-sm); font-size: .9rem; font-weight: 500; box-shadow: 0 8px 30px rgba(0,0,0,.2); transform: translateY(120%); transition: transform .3s; z-index: 9999; }
+    #toast.show { transform: translateY(0); }
+    #toast.error { border-left: 4px solid #ef4444; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">🚂 Rail<span>Madad</span> AI</div>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/admin">Admin Dashboard</a>
+    <button id="theme-toggle">☀️</button>
+  </div>
+</nav>
+
+<!-- Login overlay — ISOLATED from admin dashboard -->
+<div id="login-overlay">
+  <div class="login-card">
+    <h2>🔥 Heatmap Analytics</h2>
+    <p>Admin login required to view complaint heatmap</p>
+    <div class="form-group"><label>Username</label><input id="hm-user" type="text" placeholder="admin" /></div>
+    <div class="form-group"><label>Password</label><input id="hm-pass" type="password" placeholder="••••••••" /></div>
+    <button class="btn btn-primary" onclick="hmLogin()">Login</button>
+    <div id="login-error">Invalid credentials.</div>
+  </div>
+</div>
+
+<!-- Heatmap page -->
+<div id="main-content">
+  <div class="page-header">
+    <div>
+      <h1>🔥 Complaint Heatmap</h1>
+      <p>Train × Category complaint density analytics</p>
+    </div>
+    <div class="header-actions">
+      <a href="/admin" class="btn btn-sm btn-back">← Admin Dashboard</a>
+      <button class="btn btn-sm btn-ghost" onclick="loadHeatmap()">🔄 Refresh</button>
+      <button class="btn btn-sm btn-ghost" onclick="hmLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- KPI Cards -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">🚂 Busiest Train</div>
+        <div class="kpi-value" id="kpi-train">—</div>
+        <div class="kpi-sub" id="kpi-train-sub"></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">🏷️ Top Problem</div>
+        <div class="kpi-value" id="kpi-cat">—</div>
+        <div class="kpi-sub" id="kpi-cat-sub"></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">🛤️ Trains Tracked</div>
+        <div class="kpi-value" id="kpi-trains">—</div>
+        <div class="kpi-sub">Unique train numbers</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">📈 Peak Cell</div>
+        <div class="kpi-value" id="kpi-peak">—</div>
+        <div class="kpi-sub">Max complaints in one cell</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <span class="controls-label">Period:</span>
+      <button class="day-btn" onclick="setDays(7,this)">7 days</button>
+      <button class="day-btn" onclick="setDays(14,this)">14 days</button>
+      <button class="day-btn active" onclick="setDays(30,this)">30 days</button>
+      <button class="day-btn" onclick="setDays(90,this)">90 days</button>
+    </div>
+
+    <!-- Heatmap -->
+    <div class="heatmap-card">
+      <div class="heatmap-title">🗺️ Complaints by Train × Category</div>
+      <div class="heatmap-scroll">
+        <div id="heatmap-container">
+          <div class="spinner-wrap"><div class="spinner"></div></div>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="legend-label">Low</span>
+        <div class="legend-bar"></div>
+        <span class="legend-label">High</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tooltip -->
+<div class="tooltip-box" id="tooltip"></div>
+<div id="toast"></div>
+
+<script>
+// ── Theme ──────────────────────────────────────────────────────────────────
+const themeBtn = document.getElementById('theme-toggle');
+const html = document.documentElement;
+const saved = localStorage.getItem('rm-theme') || 'dark';
+html.setAttribute('data-theme', saved);
+themeBtn.textContent = saved === 'dark' ? '☀️' : '🌙';
+themeBtn.addEventListener('click', () => {
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next); localStorage.setItem('rm-theme', next);
+  themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+});
+
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `show ${type}`;
+  setTimeout(() => { t.className = ''; }, 3200);
+}
+
+// ── Isolated auth state (no sharing with /admin) ──────────────────────────
+let hmToken = null;
+let selectedDays = 30;
+
+async function hmLogin() {
+  const username = document.getElementById('hm-user').value.trim();
+  const password = document.getElementById('hm-pass').value;
+  document.getElementById('login-error').style.display = 'none';
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, role: 'admin' })
+    });
+    const data = await res.json();
+    if (res.ok && data.token) {
+      hmToken = data.token;
+      document.getElementById('login-overlay').style.display = 'none';
+      document.getElementById('main-content').style.display = 'block';
+      loadHeatmap();
+    } else {
+      document.getElementById('login-error').style.display = 'block';
+    }
+  } catch {
+    document.getElementById('login-error').style.display = 'block';
+  }
+}
+
+function hmLogout() {
+  hmToken = null;
+  document.getElementById('login-overlay').style.display = 'flex';
+  document.getElementById('main-content').style.display = 'none';
+}
+
+function setDays(days, btn) {
+  selectedDays = days;
+  document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadHeatmap();
+}
+
+// ── Load heatmap ───────────────────────────────────────────────────────────
+async function loadHeatmap() {
+  document.getElementById('heatmap-container').innerHTML =
+    '<div class="spinner-wrap"><div class="spinner"></div></div>';
+
+  try {
+    const res = await fetch(`/api/admin/heatmap?days=${selectedDays}`, {
+      headers: { 'Authorization': `Bearer ${hmToken}` }
+    });
+    if (!res.ok) { toast('Session expired.', 'error'); hmLogout(); return; }
+    const data = await res.json();
+    renderKPIs(data);
+    renderHeatmap(data);
+  } catch {
+    toast('Failed to load heatmap.', 'error');
+    document.getElementById('heatmap-container').innerHTML =
+      '<div class="state-box"><div class="icon">⚠️</div><p>Failed to load data.</p></div>';
+  }
+}
+
+function renderKPIs(data) {
+  const { trains, categories, matrix, totals, max_value } = data;
+
+  // Busiest train
+  if (trains.length) {
+    document.getElementById('kpi-train').textContent = '🚂 ' + trains[0];
+    document.getElementById('kpi-train-sub').textContent = `${totals[0]} complaints`;
+  }
+
+  // Top category (sum each column)
+  if (categories.length && matrix.length) {
+    const catTotals = categories.map((_, ci) =>
+      matrix.reduce((sum, row) => sum + (row[ci] || 0), 0)
+    );
+    const maxCatIdx = catTotals.indexOf(Math.max(...catTotals));
+    document.getElementById('kpi-cat').textContent = categories[maxCatIdx] || '—';
+    document.getElementById('kpi-cat-sub').textContent = `${catTotals[maxCatIdx]} complaints`;
+  }
+
+  document.getElementById('kpi-trains').textContent = trains.length;
+  document.getElementById('kpi-peak').textContent = max_value;
+}
+
+function renderHeatmap(data) {
+  const { trains, categories, matrix, max_value } = data;
+  const container = document.getElementById('heatmap-container');
+
+  if (!trains.length || !categories.length) {
+    container.innerHTML = '<div class="state-box"><div class="icon">📭</div><p>No complaint data for this period.</p></div>';
+    return;
+  }
+
+  // Build table
+  let html = '<table class="heatmap-table"><thead><tr>';
+  html += '<th class="train-col">Train</th>';
+  categories.forEach(cat => {
+    html += `<th title="${cat}">${cat.length > 12 ? cat.slice(0,11)+'…' : cat}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  trains.forEach((train, ri) => {
+    html += `<tr><td><div class="train-label">🚂 ${train}</div></td>`;
+    categories.forEach((cat, ci) => {
+      const val = matrix[ri][ci] || 0;
+      const opacity = max_value > 0
+        ? (val === 0 ? 0.06 : 0.12 + (val / max_value) * 0.88)
+        : 0.06;
+      const bg = `rgba(249,115,22,${opacity.toFixed(3)})`;
+      const zeroCls = val === 0 ? ' zero' : '';
+      const display = val === 0 ? '·' : val;
+      html += `<td class="heatmap-cell${zeroCls}"
+        style="background:${bg}"
+        data-train="${train}"
+        data-cat="${cat}"
+        data-val="${val}"
+        onmouseenter="showTip(event, this)"
+        onmouseleave="hideTip()"
+      >${display}</td>`;
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+// ── Tooltip ────────────────────────────────────────────────────────────────
+const tip = document.getElementById('tooltip');
+
+function showTip(event, cell) {
+  const train = cell.dataset.train;
+  const cat = cell.dataset.cat;
+  const val = cell.dataset.val;
+  tip.innerHTML = `<strong>Train ${train}</strong><br>${cat}<br>${val} complaint${val == 1 ? '' : 's'}`;
+  tip.style.display = 'block';
+  positionTip(event);
+}
+
+function hideTip() {
+  tip.style.display = 'none';
+}
+
+document.addEventListener('mousemove', e => {
+  if (tip.style.display === 'block') positionTip(e);
+});
+
+function positionTip(e) {
+  let x = e.clientX + 14;
+  let y = e.clientY + 14;
+  const tw = tip.offsetWidth || 180;
+  if (x + tw > window.innerWidth - 10) x = e.clientX - tw - 14;
+  if (y + 60 > window.innerHeight - 10) y = e.clientY - 70;
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+</script>
+</body>
+</html>

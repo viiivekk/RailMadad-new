@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RailMadad AI — Staff Queue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --rail-blue: #1a2744;
+      --rail-orange: #f97316;
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 24px rgba(26,39,68,.08);
+      --radius: 16px;
+      --radius-sm: 8px;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a; --panel: #1e293b; --text: #f1f5f9;
+      --text-muted: #94a3b8; --border: #334155;
+      --shadow: 0 4px 24px rgba(0,0,0,.4);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    nav {
+      background: var(--rail-blue); padding: 0 2rem; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand { font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 800; color: #fff; }
+    .nav-brand span { color: var(--rail-orange); }
+    .nav-links { display: flex; gap: 1rem; align-items: center; }
+    .nav-links a { color: rgba(255,255,255,.75); text-decoration: none; font-size: .9rem; font-weight: 500; padding: .3rem .8rem; border-radius: var(--radius-sm); transition: color .2s, background .2s; }
+    .nav-links a:hover { color: #fff; background: rgba(255,255,255,.1); }
+    #theme-toggle { background: none; border: none; cursor: pointer; color: rgba(255,255,255,.75); font-size: 1.2rem; padding: .3rem; }
+
+    /* Login overlay */
+    #login-overlay {
+      position: fixed; inset: 0; background: var(--bg);
+      display: flex; align-items: center; justify-content: center; z-index: 200;
+    }
+    .login-card {
+      background: var(--panel); border-radius: var(--radius); padding: 2.5rem;
+      width: 100%; max-width: 380px; border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .login-card h2 { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; margin-bottom: .4rem; }
+    .login-card p { color: var(--text-muted); font-size: .85rem; margin-bottom: 1.5rem; }
+    .form-group { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1rem; }
+    .form-group label { font-size: .78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .form-group input { background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: .65rem .9rem; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: .95rem; }
+    .form-group input:focus { outline: none; border-color: var(--rail-orange); }
+    .btn { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem 1.5rem; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: .95rem; cursor: pointer; border: none; transition: transform .15s; }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--rail-orange); color: #fff; box-shadow: 0 4px 16px rgba(249,115,22,.3); width: 100%; justify-content: center; }
+    .btn-sm { padding: .35rem .85rem; font-size: .82rem; }
+    .btn-ghost { background: rgba(249,115,22,.1); color: var(--rail-orange); }
+    #login-error { color: #ef4444; font-size: .85rem; margin-top: .5rem; display: none; }
+
+    /* Main layout */
+    #main-content { display: none; }
+    .page-header {
+      background: linear-gradient(135deg, var(--rail-blue) 0%, #2d3f6b 100%);
+      padding: 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: gap;
+    }
+    .page-header h1 { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: #fff; }
+    .page-header p { color: rgba(255,255,255,.7); font-size: .85rem; margin-top: .25rem; }
+    .header-actions { display: flex; gap: .75rem; align-items: center; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+    /* Filters */
+    .filters { display: flex; gap: .75rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .filter-btn { background: var(--panel); border: 1.5px solid var(--border); color: var(--text); border-radius: 30px; padding: .35rem 1rem; font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .2s; }
+    .filter-btn.active, .filter-btn:hover { background: var(--rail-orange); border-color: var(--rail-orange); color: #fff; }
+
+    /* Complaint cards */
+    .complaints-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1.25rem; }
+    .complaint-card {
+      background: var(--panel); border-radius: var(--radius); padding: 1.25rem;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: .75rem;
+      transition: border-color .2s;
+    }
+    .complaint-card:hover { border-color: rgba(249,115,22,.4); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .crn-tag { font-size: .75rem; font-weight: 700; color: var(--text-muted); font-family: monospace; }
+    .priority-badge { display: inline-block; padding: .15rem .6rem; border-radius: 20px; font-size: .72rem; font-weight: 700; text-transform: uppercase; }
+    .p-high { background: rgba(220,38,38,.15); color: #f87171; }
+    .p-medium { background: rgba(217,119,6,.15); color: #fbbf24; }
+    .p-low { background: rgba(5,150,105,.15); color: #34d399; }
+    .card-category { font-family: 'Syne', sans-serif; font-size: .95rem; font-weight: 700; }
+    .card-desc { font-size: .85rem; color: var(--text-muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-meta { display: flex; gap: 1rem; font-size: .78rem; color: var(--text-muted); flex-wrap: wrap; }
+    .card-meta span { display: flex; align-items: center; gap: .25rem; }
+
+    /* Media in card */
+    .card-media { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .card-media a { display: block; }
+    .card-media img { width: 80px; height: 60px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    .card-media .video-thumb {
+      width: 80px; height: 60px; background: rgba(249,115,22,.1);
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: .7rem; color: var(--rail-orange); font-weight: 600; gap: .15rem; cursor: pointer;
+      text-decoration: none;
+    }
+
+    .card-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .25rem; }
+    select.status-select {
+      background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      padding: .3rem .6rem; color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: .82rem; cursor: pointer; flex: 1;
+    }
+
+    /* KPI row */
+    .kpi-row { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .kpi-card {
+      background: var(--panel); border-radius: var(--radius); padding: 1rem 1.25rem;
+      border: 1px solid var(--border); flex: 1; min-width: 120px;
+    }
+    .kpi-label { font-size: .72rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-value { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--rail-orange); }
+
+    .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); grid-column: 1/-1; }
+    .empty-state .big { font-size: 3rem; }
+
+    /* Toast */
+    #toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--rail-blue); color: #fff; padding: .85rem 1.5rem; border-radius: var(--radius-sm); font-size: .9rem; font-weight: 500; box-shadow: 0 8px 30px rgba(0,0,0,.2); transform: translateY(120%); transition: transform .3s; z-index: 9999; }
+    #toast.show { transform: translateY(0); }
+    #toast.success { border-left: 4px solid #22c55e; }
+    #toast.error { border-left: 4px solid #ef4444; }
+
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">🚂 Rail<span>Madad</span> AI</div>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/track">Track</a>
+    <a href="/staff">Staff</a>
+    <a href="/admin">Admin</a>
+    <button id="theme-toggle">☀️</button>
+  </div>
+</nav>
+
+<!-- Login overlay -->
+<div id="login-overlay">
+  <div class="login-card">
+    <h2>👷 Staff Login</h2>
+    <p>Access the complaint management queue</p>
+    <div class="form-group">
+      <label>Username</label>
+      <input id="staff-user" type="text" placeholder="staff_user" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input id="staff-pass" type="password" placeholder="••••••••" />
+    </div>
+    <button class="btn btn-primary" onclick="staffLogin()">Login</button>
+    <div id="login-error">Invalid credentials. Please try again.</div>
+  </div>
+</div>
+
+<!-- Main content -->
+<div id="main-content">
+  <div class="page-header">
+    <div>
+      <h1>📋 Staff Queue</h1>
+      <p>Manage and resolve passenger complaints</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-sm btn-ghost" onclick="loadComplaints()">🔄 Refresh</button>
+      <button class="btn btn-sm btn-ghost" onclick="staffLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="kpi-row">
+      <div class="kpi-card"><div class="kpi-label">Total</div><div class="kpi-value" id="kpi-total">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending</div><div class="kpi-value" id="kpi-pending">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">In Progress</div><div class="kpi-value" id="kpi-progress">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Resolved</div><div class="kpi-value" id="kpi-resolved">—</div></div>
+    </div>
+
+    <div class="filters" id="filter-bar">
+      <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('pending', this)">Pending</button>
+      <button class="filter-btn" onclick="setFilter('in_progress', this)">In Progress</button>
+      <button class="filter-btn" onclick="setFilter('resolved', this)">Resolved</button>
+      <button class="filter-btn" onclick="setFilter('high', this)">🔴 High Priority</button>
+    </div>
+
+    <div class="complaints-grid" id="complaints-grid">
+      <div class="empty-state"><div class="big">⏳</div><p>Loading complaints…</p></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Theme ──────────────────────────────────────────────────────────────────
+const themeBtn = document.getElementById('theme-toggle');
+const html = document.documentElement;
+const saved = localStorage.getItem('rm-theme') || 'dark';
+html.setAttribute('data-theme', saved);
+themeBtn.textContent = saved === 'dark' ? '☀️' : '🌙';
+themeBtn.addEventListener('click', () => {
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('rm-theme', next);
+  themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+});
+
+// ── State ──────────────────────────────────────────────────────────────────
+let token = null;
+let allComplaints = [];
+let activeFilter = 'all';
+
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  setTimeout(() => { t.className = ''; }, 3200);
+}
+
+// ── Login ──────────────────────────────────────────────────────────────────
+async function staffLogin() {
+  const username = document.getElementById('staff-user').value.trim();
+  const password = document.getElementById('staff-pass').value;
+  document.getElementById('login-error').style.display = 'none';
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (res.ok && data.token) {
+      token = data.token;
+      document.getElementById('login-overlay').style.display = 'none';
+      document.getElementById('main-content').style.display = 'block';
+      loadComplaints();
+    } else {
+      document.getElementById('login-error').style.display = 'block';
+    }
+  } catch {
+    document.getElementById('login-error').style.display = 'block';
+  }
+}
+
+function staffLogout() {
+  token = null;
+  allComplaints = [];
+  document.getElementById('login-overlay').style.display = 'flex';
+  document.getElementById('main-content').style.display = 'none';
+}
+
+// ── Load complaints ────────────────────────────────────────────────────────
+async function loadComplaints() {
+  try {
+    const res = await fetch('/api/complaints', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) { toast('Session expired. Please login again.', 'error'); staffLogout(); return; }
+    allComplaints = await res.json();
+    updateKPIs();
+    renderComplaints();
+  } catch {
+    toast('Failed to load complaints.', 'error');
+  }
+}
+
+function updateKPIs() {
+  document.getElementById('kpi-total').textContent = allComplaints.length;
+  document.getElementById('kpi-pending').textContent = allComplaints.filter(c => c.status === 'pending').length;
+  document.getElementById('kpi-progress').textContent = allComplaints.filter(c => c.status === 'in_progress').length;
+  document.getElementById('kpi-resolved').textContent = allComplaints.filter(c => c.status === 'resolved').length;
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderComplaints();
+}
+
+function renderComplaints() {
+  const filtered = allComplaints.filter(c => {
+    if (activeFilter === 'all') return true;
+    if (activeFilter === 'high') return c.priority === 'high';
+    return c.status === activeFilter;
+  });
+
+  const grid = document.getElementById('complaints-grid');
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="big">✅</div><p>No complaints in this view.</p></div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(c => {
+    const pCls = `p-${c.priority}`;
+    const date = new Date(c.created_at).toLocaleDateString();
+
+    // Media preview
+    let mediaHTML = '';
+    if (c.image_url || c.video_url) {
+      mediaHTML = '<div class="card-media">';
+      if (c.image_url) {
+        mediaHTML += `<a href="${c.image_url}" target="_blank" title="View photo"><img src="${c.image_url}" alt="photo" /></a>`;
+      }
+      if (c.video_url) {
+        mediaHTML += `<a href="${c.video_url}" target="_blank" class="video-thumb"><span>🎥</span><span>Video</span></a>`;
+      }
+      mediaHTML += '</div>';
+    }
+
+    return `
+    <div class="complaint-card" id="card-${c.crn}">
+      <div class="card-top">
+        <span class="crn-tag">${c.crn}</span>
+        <span class="priority-badge ${pCls}">${c.priority}</span>
+      </div>
+      <div class="card-category">${c.category}${c.subcategory ? ' › ' + c.subcategory : ''}</div>
+      <div class="card-desc">${c.description}</div>
+      ${mediaHTML}
+      <div class="card-meta">
+        <span>🚂 ${c.train_number || '—'}</span>
+        <span>👤 ${c.passenger_name || 'Anonymous'}</span>
+        <span>📅 ${date}</span>
+      </div>
+      <div class="card-actions">
+        <select class="status-select" id="sel-${c.crn}">
+          <option value="pending" ${c.status === 'pending' ? 'selected' : ''}>⏳ Pending</option>
+          <option value="in_progress" ${c.status === 'in_progress' ? 'selected' : ''}>🔄 In Progress</option>
+          <option value="resolved" ${c.status === 'resolved' ? 'selected' : ''}>✅ Resolved</option>
+        </select>
+        <button class="btn btn-sm btn-ghost" onclick="updateStatus('${c.crn}')">Update</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function updateStatus(crn) {
+  const status = document.getElementById(`sel-${crn}`).value;
+  try {
+    const res = await fetch(`/api/complaint/${crn}/status`, {
+      method: 'PATCH',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    if (res.ok) {
+      toast(`CRN ${crn} updated to "${status}".`);
+      const idx = allComplaints.findIndex(c => c.crn === crn);
+      if (idx !== -1) { allComplaints[idx].status = status; updateKPIs(); renderComplaints(); }
+    } else {
+      toast('Update failed.', 'error');
+    }
+  } catch {
+    toast('Network error.', 'error');
+  }
+}
+</script>
+</body>
+</html>
